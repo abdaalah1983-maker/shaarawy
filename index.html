@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الشيخ الشعراوي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f7a5a">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="مكتبة شخصية لدروس وخطب وصوتيات وفيديوهات الشيوخ يضيفها المستخدم بنفسه، مع سبحة ومفضلة ونسخة احتياطية. A personal Islamic lessons library and media player.">
+<style>
+:root{--acc:#0f7a5a;--bg:#f6f3ea;--card:#fff;--tx:#17231e;--mut:#6b776f;--ln:#e3ddcc;--fs:16px}
+[data-theme=dark]{--bg:#0d1512;--card:#152019;--tx:#eef3ef;--mut:#93a39a;--ln:#26352c}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:var(--fs)}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:230px}
+header{background:linear-gradient(135deg,var(--acc),#062c21);color:#fff;padding:22px 16px;text-align:center;border-bottom:3px solid #c9a44c}
+header h1{font-family:Amiri,"Traditional Arabic",serif;font-size:2.2rem}
+header p{opacity:.85;font-size:.9rem}
+nav{display:flex;gap:6px;justify-content:center;padding:10px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+main{max-width:900px;margin:auto;padding:14px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}
+button.on,button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{width:100%}
+input[type=color]{height:44px;padding:4px}
+input[type=range]{padding:0;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.row>input,.row>select{flex:1;min-width:140px;width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:1rem;overflow-wrap:anywhere}
+.card small{color:var(--mut)}
+.card .row{margin:auto 0 0}
+.bar{height:4px;background:var(--ln);border-radius:4px}.bar i{display:block;height:100%;background:#c9a44c;border-radius:4px}
+.empty{text-align:center;color:var(--mut);padding:50px 10px}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:14px}
+.box h2{font-size:1.1rem;margin-bottom:10px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 4px}
+dialog{margin:auto;width:min(520px,94vw);max-height:90vh;border:1px solid var(--ln);border-radius:16px;background:var(--bg);color:var(--tx);padding:18px}
+dialog::backdrop{background:#0009}
+#player{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:2px solid #c9a44c;padding:8px;z-index:9;text-align:center}
+#player video{width:min(520px,100%);max-height:38vh;background:#000;border-radius:8px}
+#player audio{width:min(600px,100%)}
+#player .row{justify-content:center;margin:4px 0 0}
+#player select{flex:0;min-width:90px}
+#count{font-size:5rem;width:220px;height:220px;border-radius:50%;margin:20px auto;display:block;border:6px solid #c9a44c}
+#toast{position:fixed;top:12px;inset-inline:12px;margin:auto;width:fit-content;background:#062c21;color:#fff;padding:10px 18px;border-radius:12px;z-index:20}
+pre{white-space:pre-wrap;font:inherit;line-height:2;max-height:55vh;overflow:auto;margin:10px 0}
+[hidden]{display:none!important}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><p id="sub"></p></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<div id="player" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" hidden></div>
+<script>
+const L={
+ar:{lib:"المكتبة",fav:"المفضلة",tas:"السبحة",set:"الإعدادات",add:"+ إضافة",search:"ابحث بالعنوان أو الشيخ...",all:"كل الأقسام",allS:"كل الشيوخ",new:"الأحدث",az:"أبجدي",empty:"مفيش محتوى لسه. دوس «إضافة» وحط أول درس.",none:"مفيش نتايج.",files:"ملفات من الجهاز (فيديو / صوت / PDF)",link:"أو رابط (يوتيوب أو غيره)",text:"أو نص مكتوب (خطبة / درس)",title:"العنوان",sheikh:"اسم الشيخ",cat:"القسم",notes:"ملاحظات",save:"حفظ",cancel:"إلغاء",play:"تشغيل",open:"فتح",edit:"تعديل",del:"حذف",ok:"تأكيد",sure:"متأكد إنك عايز تحذف؟",need:"اختار ملف أو اكتب رابط أو نص",nt:"اكتب عنوان",saved:"تم الحفظ",fail:"الحفظ فشل، غالبًا المساحة خلصت",speed:"السرعة",sleep:"مؤقت النوم",off:"بدون",min:"دقيقة",loop:"تكرار",next:"التالي",prev:"السابق",close:"إغلاق",reset:"تصفير",look:"الشكل",appname:"اسم التطبيق",subl:"الوصف تحت الاسم",color:"اللون",theme:"الوضع الليلي",font:"حجم الخط",lang:"اللغة",cats:"الأقسام",newcat:"قسم جديد",backup:"النسخة الاحتياطية",exp:"تصدير كل المكتبة",imp:"استرجاع من نسخة",bnote:"المحتوى محفوظ على المتصفح ده بس. اعمل نسخة احتياطية كل فترة.",bad:"الملف ده مش نسخة صحيحة",nostore:"المتصفح مانع التخزين: اللي هتضيفه هيضيع لما تقفل الصفحة.",tag:"مكتبتك الخاصة للدروس والخطب",foot:"تطبيق شخصي غير رسمي",used:"المساحة المستخدمة",dcats:["خواطر التفسير","محاضرات","خطب","صوتيات","فيديوهات"]},
+en:{lib:"Library",fav:"Favorites",tas:"Tasbih",set:"Settings",add:"+ Add",search:"Search title or sheikh...",all:"All categories",allS:"All sheikhs",new:"Newest",az:"A–Z",empty:"Nothing here yet. Press Add to put in your first lesson.",none:"No results.",files:"Files from device (video / audio / PDF)",link:"Or a link (YouTube etc.)",text:"Or written text (khutbah / lesson)",title:"Title",sheikh:"Sheikh",cat:"Category",notes:"Notes",save:"Save",cancel:"Cancel",play:"Play",open:"Open",edit:"Edit",del:"Delete",ok:"Confirm",sure:"Delete this?",need:"Pick a file or enter a link or text",nt:"Enter a title",saved:"Saved",fail:"Save failed, storage is probably full",speed:"Speed",sleep:"Sleep timer",off:"Off",min:"min",loop:"Repeat",next:"Next",prev:"Previous",close:"Close",reset:"Reset",look:"Appearance",appname:"App name",subl:"Subtitle",color:"Color",theme:"Dark mode",font:"Font size",lang:"Language",cats:"Categories",newcat:"New category",backup:"Backup",exp:"Export whole library",imp:"Restore a backup",bnote:"Content is stored only in this browser. Back it up regularly.",bad:"Not a valid backup file",nostore:"Storage is blocked: additions will be lost when you close the page.",tag:"Your own library of lessons and khutbahs",foot:"Unofficial personal app",used:"Storage used",dcats:["Tafsir reflections","Lectures","Khutbahs","Audio","Videos"]},
+fr:{lib:"Bibliothèque",fav:"Favoris",tas:"Tasbih",set:"Réglages",add:"+ Ajouter",search:"Chercher un titre ou un cheikh...",all:"Toutes les catégories",allS:"Tous les cheikhs",new:"Récents",az:"A–Z",empty:"Rien pour l'instant. Appuyez sur Ajouter.",none:"Aucun résultat.",files:"Fichiers (vidéo / audio / PDF)",link:"Ou un lien (YouTube, etc.)",text:"Ou un texte (khotba / leçon)",title:"Titre",sheikh:"Cheikh",cat:"Catégorie",notes:"Notes",save:"Enregistrer",cancel:"Annuler",play:"Lire",open:"Ouvrir",edit:"Modifier",del:"Supprimer",ok:"Confirmer",sure:"Supprimer ?",need:"Choisissez un fichier, un lien ou un texte",nt:"Saisissez un titre",saved:"Enregistré",fail:"Échec, stockage probablement plein",speed:"Vitesse",sleep:"Minuterie",off:"Non",min:"min",loop:"Répéter",next:"Suivant",prev:"Précédent",close:"Fermer",reset:"Remettre à zéro",look:"Apparence",appname:"Nom de l'appli",subl:"Sous-titre",color:"Couleur",theme:"Mode sombre",font:"Taille du texte",lang:"Langue",cats:"Catégories",newcat:"Nouvelle catégorie",backup:"Sauvegarde",exp:"Exporter la bibliothèque",imp:"Restaurer",bnote:"Le contenu reste dans ce navigateur. Sauvegardez souvent.",bad:"Sauvegarde non valide",nostore:"Stockage bloqué : les ajouts seront perdus à la fermeture.",tag:"Votre bibliothèque de leçons et khotbas",foot:"Application personnelle non officielle",used:"Espace utilisé",dcats:["Réflexions de tafsir","Conférences","Khotbas","Audios","Vidéos"]}};
+
+let S={lang:"ar",name:"الشيخ الشعراوي",sub:"",color:"#0f7a5a",dark:false,font:16,cats:null,count:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem("shrw")||"{}"))}catch(e){}
+let items=[],db=null,view="lib",q="",fc="",fs="",sort="new",cur=null,url=null,sleepT=null,media=null;
+const $=id=>document.getElementById(id),t=k=>L[S.lang][k];
+const h=(tag,p={},...kids)=>{const e=document.createElement(tag);for(const k in p){if(k in e&&k!=="list")e[k]=p[k];else e.setAttribute(k,p[k])}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+const btn=(txt,fn,cls="")=>h("button",{type:"button",textContent:txt,onclick:fn,className:cls});
+const opts=(list,val)=>list.map(([v,x])=>h("option",{value:v,textContent:x,selected:String(v)===String(val)}));
+const cats=()=>S.cats||t("dcats").map((n,i)=>({id:"c"+i,n:null,i}));
+const catName=id=>{const c=cats().find(c=>c.id===id);return c?(c.n??t("dcats")[c.i]):""};
+const save=()=>{try{localStorage.setItem("shrw",JSON.stringify(S))}catch(e){}};
+function toast(m){const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(toast.x);toast.x=setTimeout(()=>e.hidden=true,2800)}
+
+const openDB=()=>new Promise(res=>{try{const r=indexedDB.open("shaarawy",1);r.onupgradeneeded=()=>r.result.createObjectStore("items",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+const tx=(mode,fn)=>new Promise((ok,no)=>{if(!db)return ok();const x=db.transaction("items",mode),r=fn(x.objectStore("items"));x.oncomplete=()=>ok(r&&r.result);x.onerror=x.onabort=()=>no(x.error)});
+const put=it=>tx("readwrite",s=>s.put(it));
+
+function apply(){
+ const r=document.documentElement;r.lang=S.lang;r.dir=S.lang==="ar"?"rtl":"ltr";r.dataset.theme=S.dark?"dark":"light";
+ r.style.setProperty("--acc",S.color);r.style.setProperty("--fs",S.font+"px");
+ $("name").textContent=document.title=S.name;$("sub").textContent=S.sub||t("tag");$("foot").textContent=t("foot");
+ $("nav").replaceChildren(...["lib","fav","tas","set"].map(v=>btn(t(v),()=>{view=v;apply()},view===v?"on":"")),btn(t("add"),()=>form(),"main"));
+ render();
+}
+function render(){
+ const m=$("main");m.replaceChildren();
+ if(view==="tas")return tasbih(m);
+ if(view==="set")return settings(m);
+ const sheikhs=[...new Set(items.map(i=>i.sheikh).filter(Boolean))];
+ const grid=h("div",{className:"grid"});
+ const fill=()=>{
+  const list=shown();
+  grid.replaceChildren(...list.map(card));
+  if(!list.length)grid.replaceChildren(h("div",{className:"empty",textContent:items.length?t("none"):t("empty"),style:"grid-column:1/-1"}));
+ };
+ m.append(h("div",{className:"row"},
+  h("input",{type:"search",placeholder:t("search"),value:q,oninput:e=>{q=e.target.value;fill()}}),
+  h("select",{onchange:e=>{fc=e.target.value;fill()}},opts([["",t("all")],...cats().map(c=>[c.id,catName(c.id)])],fc)),
+  h("select",{onchange:e=>{fs=e.target.value;fill()}},opts([["",t("allS")],...sheikhs.map(s=>[s,s])],fs)),
+  h("select",{onchange:e=>{sort=e.target.value;fill()}},opts([["new",t("new")],["az",t("az")]],sort))),grid);
+ fill();
+}
+function shown(){
+ const n=s=>(s||"").toLowerCase().replace(/[\u064B-\u065F\u0670]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
+ return items.filter(i=>(view!=="fav"||i.fav)&&(!fc||i.cat===fc)&&(!fs||i.sheikh===fs)&&n(i.title+" "+i.sheikh+" "+i.notes).includes(n(q)))
+  .sort((a,b)=>sort==="az"?a.title.localeCompare(b.title,S.lang,{numeric:true}):b.added-a.added);
+}
+const icon=i=>i.blob?(i.mime.startsWith("video")?"🎬":i.mime.startsWith("audio")?"🎧":"📄"):i.url?"🔗":"📝";
+const playable=i=>i.blob&&/^(video|audio)/.test(i.mime);
+function card(i){
+ return h("div",{className:"card"},h("h3",{textContent:icon(i)+" "+i.title}),
+  h("small",{textContent:[i.sheikh,catName(i.cat)].filter(Boolean).join(" • ")}),
+  i.notes&&h("small",{textContent:i.notes}),
+  i.dur?h("div",{className:"bar"},h("i",{style:`width:${Math.min(100,i.pos/i.dur*100)}%`})):null,
+  h("div",{className:"row"},
+   i.url?h("a",{href:i.url,target:"_blank",rel:"noopener noreferrer"},btn(t("open"),null,"main")):btn(playable(i)?t("play"):t("open"),()=>openItem(i),"main"),
+   btn(i.fav?"★":"☆",async()=>{i.fav=!i.fav;await put(i);render()}),
+   btn(t("edit"),()=>form(i)),
+   btn(t("del"),()=>confirmBox(t("sure"),async()=>{await tx("readwrite",s=>s.delete(i.id));items=items.filter(x=>x!==i);if(cur===i)stop();render()}))));
+}
+function modal(...kids){const d=$("dlg");d.replaceChildren(...kids.filter(Boolean));if(!d.open)d.showModal()}
+const shut=()=>$("dlg").close();
+function confirmBox(msg,yes){modal(h("p",{textContent:msg}),h("div",{className:"row",style:"margin-top:14px"},btn(t("ok"),()=>{shut();yes()},"main"),btn(t("cancel"),shut)))}
+function form(it){
+ const f=(k,el)=>[h("label",{textContent:t(k)}),el];
+ const file=h("input",{type:"file",multiple:true,accept:"video/*,audio/*,application/pdf"}),
+  link=h("input",{type:"url",dir:"ltr",value:it?.url||""}),text=h("textarea",{rows:4,value:it?.text||""}),
+  title=h("input",{value:it?.title||""}),sheikh=h("input",{value:it?it.sheikh:""}),
+  cat=h("select",{},opts(cats().map(c=>[c.id,catName(c.id)]),it?.cat||fc)),notes=h("input",{value:it?.notes||""});
+ const ok=btn(t("save"),async()=>{
+  const files=[...file.files],u=link.value.trim(),tx_=text.value.trim();
+  if(u&&!/^https?:\/\//i.test(u))return toast(t("need"));
+  if(!it&&!files.length&&!u&&!tx_)return toast(t("need"));
+  if(!title.value.trim()&&!files.length)return toast(t("nt"));
+  const base={sheikh:sheikh.value.trim(),cat:cat.value,notes:notes.value.trim()};
+  ok.disabled=true;
+  try{
+   if(it){const n={...it,...base,title:title.value.trim()||it.title,url:it.blob?"":u,text:it.blob?"":tx_};await put(n);Object.assign(it,n)}
+   else for(const x of (files.length?files:[null])){
+    const nm=x?x.name.replace(/\.[^.]+$/,""):"",tl=title.value.trim();
+    const n={...base,id:Date.now()+"-"+Math.random().toString(36).slice(2),added:Date.now(),fav:false,pos:0,dur:0,
+     title:tl?(files.length>1?tl+" - "+nm:tl):nm,blob:x,mime:x?x.type:"",url:x?"":u,text:x?"":tx_};
+    await put(n);items.push(n);
+   }
+   shut();render();toast(t("saved"));
+  }catch(e){ok.disabled=false;render();toast(t("fail"))}
+ },"main");
+ modal(!it&&h("div",{},f("files",file)),!it?.blob&&h("div",{},f("link",link),f("text",text)),
+  h("div",{},f("title",title),f("sheikh",sheikh),f("cat",cat),f("notes",notes)),
+  h("div",{className:"row",style:"margin-top:14px"},ok,btn(t("cancel"),shut)));
+}
+function openItem(i){
+ if(playable(i))return play(i);
+ if(i.blob){const u=URL.createObjectURL(i.blob);
+  return modal(h("h2",{textContent:i.title}),h("iframe",{src:u,style:"width:100%;height:60vh;border:0",title:i.title}),
+   h("div",{className:"row"},btn("⬇",()=>download(i.title+".pdf",i.blob)),btn(t("close"),()=>{shut();URL.revokeObjectURL(u)})));}
+ modal(h("h2",{textContent:i.title}),h("pre",{textContent:i.text}),btn(t("close"),shut));
+}
+function stop(){if(media){media.pause();media.removeAttribute("src")}if(url)URL.revokeObjectURL(url);clearTimeout(sleepT);media=cur=url=null;$("player").hidden=true;$("player").replaceChildren()}
+function play(i){
+ const speed=media?media.playbackRate:1,loop=media?media.loop:false;
+ if(media){media.pause();URL.revokeObjectURL(url)}
+ cur=i;url=URL.createObjectURL(i.blob);
+ const el=media=h(i.mime.startsWith("video")?"video":"audio",{controls:true,src:url,loop,playsInline:true});
+ let last=0;const keep=()=>{i.pos=el.currentTime;i.dur=el.duration||0;put(i).catch(()=>{})};
+ el.onloadedmetadata=()=>{if(i.pos<el.duration-5)el.currentTime=i.pos;el.playbackRate=speed};
+ el.ontimeupdate=()=>{if(Date.now()-last>5000){last=Date.now();keep()}};
+ el.onpause=keep;
+ el.onended=()=>step(1);
+ el.onerror=()=>toast("⚠ "+i.mime);
+ const step=d=>{const l=items.filter(x=>playable(x)&&x.cat===i.cat).sort((a,b)=>a.title.localeCompare(b.title,S.lang,{numeric:true}));const n=l[l.indexOf(i)+d];if(n){n.pos=0;play(n)}};
+ const p=$("player");p.hidden=false;
+ const lp=btn("🔁 "+t("loop"),()=>{el.loop=!el.loop;lp.className=el.loop?"on":""},loop?"on":"");
+ p.replaceChildren(h("strong",{textContent:i.title}),h("br"),el,h("div",{className:"row"},
+  btn(t("prev"),()=>step(-1)),btn("-10",()=>el.currentTime-=10),btn("+10",()=>el.currentTime+=10),btn(t("next"),()=>step(1)),lp,
+  h("select",{title:t("speed"),onchange:e=>el.playbackRate=+e.target.value},opts([.75,1,1.25,1.5,1.75,2].map(v=>[v,v+"x"]),speed)),
+  h("select",{title:t("sleep"),onchange:e=>{clearTimeout(sleepT);const v=+e.target.value;if(v)sleepT=setTimeout(()=>media&&media.pause(),v*6e4)}},opts([[0,t("sleep")+": "+t("off")],...[10,20,30,60].map(v=>[v,v+" "+t("min")])],0)),
+  btn("✕",stop)));
+ clearTimeout(sleepT);
+ el.play().catch(()=>{});
+}
+function tasbih(m){
+ const c=h("button",{id:"count",textContent:S.count,onclick:()=>{S.count++;c.textContent=S.count;save();navigator.vibrate&&navigator.vibrate(25)}});
+ m.append(h("div",{className:"box",style:"text-align:center"},h("h2",{textContent:t("tas")}),c,btn(t("reset"),()=>{S.count=0;c.textContent=0;save()})));
+}
+function settings(m){
+ const set=(k,v)=>{S[k]=v;save();apply()};
+ const lab=(k,el)=>[h("label",{textContent:t(k)}),el];
+ const nc=h("input",{placeholder:t("newcat")});
+ const used=h("small");
+ navigator.storage?.estimate?.().then(e=>used.textContent=t("used")+": "+(e.usage/1048576).toFixed(1)+" MB").catch(()=>{});
+ const imp=h("input",{type:"file",accept:".shrw",onchange:e=>restore(e.target.files[0])});
+ m.append(
+  h("div",{className:"box"},h("h2",{textContent:t("look")}),
+   lab("lang",h("select",{onchange:e=>set("lang",e.target.value)},opts([["ar","العربية"],["en","English"],["fr","Français"]],S.lang))),
+   lab("appname",h("input",{value:S.name,onchange:e=>set("name",e.target.value.trim()||"الشيخ الشعراوي")})),
+   lab("subl",h("input",{value:S.sub,onchange:e=>set("sub",e.target.value.trim())})),
+   lab("color",h("input",{type:"color",value:S.color,onchange:e=>set("color",e.target.value)})),
+   lab("font",h("input",{type:"range",min:13,max:22,value:S.font,onchange:e=>set("font",+e.target.value)})),
+   h("div",{className:"row",style:"margin-top:10px"},btn("🌙 "+t("theme"),()=>set("dark",!S.dark),S.dark?"on":""))),
+  h("div",{className:"box"},h("h2",{textContent:t("cats")}),
+   cats().map(c=>h("div",{className:"row"},h("input",{value:catName(c.id),onchange:e=>{const v=e.target.value.trim();if(v)set("cats",cats().map(x=>x.id===c.id?{...x,n:v}:x))}}),
+    cats().length>1&&btn(t("del"),()=>confirmBox(t("sure"),()=>set("cats",cats().filter(x=>x.id!==c.id)))))),
+   h("div",{className:"row"},nc,btn("+",()=>{const v=nc.value.trim();if(v)set("cats",[...cats(),{id:"u"+Date.now(),n:v}])},"main"))),
+  h("div",{className:"box"},h("h2",{textContent:t("backup")}),h("p",{textContent:t("bnote")}),used,
+   h("div",{className:"row",style:"margin-top:10px"},btn(t("exp"),backup,"main")),lab("imp",imp)));
+}
+async function download(filename,data){
+ filename=filename.replace(/[\\/:*?"<>|]/g,"_");
+ try{
+  if(window.claude?.use){const d=await window.claude.use("downloads");if(d){await d.save({filename,data});return}}
+  const u=URL.createObjectURL(data),a=h("a",{href:u,download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ }catch(e){toast("⚠ "+(e.message||e.code||""))}
+}
+function backup(){
+ const meta=items.map(({blob,...r})=>({...r,size:blob?blob.size:null}));
+ const json=new Blob([JSON.stringify({settings:S,items:meta})]);
+ download("shaarawy-backup.shrw",new Blob(["SHRW1",String(json.size).padStart(12,"0"),json,...items.filter(i=>i.blob).map(i=>i.blob)],{type:"application/octet-stream"}));
+}
+async function restore(f){
+ if(!f)return;
+ try{
+  const head=await f.slice(0,17).text();if(!head.startsWith("SHRW1"))throw 0;
+  const len=+head.slice(5),data=JSON.parse(await f.slice(17,17+len).text());let off=17+len;
+  for(const {size,...r} of data.items){
+   r.blob=null;if(size!=null){if(off+size>f.size)throw 0;r.blob=f.slice(off,off+size,r.mime);off+=size}
+   if(r.url&&!/^https?:\/\//i.test(r.url))r.url="";
+   await put(r);const k=items.findIndex(x=>x.id===r.id);k<0?items.push(r):items[k]=r;
+  }
+  Object.assign(S,data.settings);save();apply();toast(t("saved"));
+ }catch(e){render();toast(t("bad"))}
+}
+(async()=>{db=await openDB();if(db){items=await tx("readonly",s=>s.getAll());navigator.storage?.persist?.().catch(()=>{})}apply();if(!db)toast(t("nostore"))})();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>

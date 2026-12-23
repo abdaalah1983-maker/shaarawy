@@ -59,6 +59,7 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
 <div id="player" hidden></div>
 <dialog id="dlg"></dialog>
 <div id="toast" hidden></div>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 const L={
 ar:{lib:"المكتبة",fav:"المفضلة",tas:"السبحة",set:"الإعدادات",add:"+ إضافة",search:"ابحث بالعنوان أو الشيخ...",all:"كل الأقسام",allS:"كل الشيوخ",new:"الأحدث",az:"أبجدي",empty:"مفيش محتوى لسه. دوس «إضافة» وحط أول درس.",none:"مفيش نتايج.",files:"ملفات من الجهاز (فيديو / صوت / PDF)",link:"أو رابط (يوتيوب أو غيره)",text:"أو نص مكتوب (خطبة / درس)",title:"العنوان",sheikh:"اسم الشيخ",cat:"القسم",notes:"ملاحظات",save:"حفظ",cancel:"إلغاء",play:"تشغيل",open:"فتح",edit:"تعديل",del:"حذف",ok:"تأكيد",sure:"متأكد إنك عايز تحذف؟",need:"اختار ملف أو اكتب رابط أو نص",nt:"اكتب عنوان",saved:"تم الحفظ",fail:"الحفظ فشل، غالبًا المساحة خلصت",speed:"السرعة",sleep:"مؤقت النوم",off:"بدون",min:"دقيقة",loop:"تكرار",next:"التالي",prev:"السابق",close:"إغلاق",reset:"تصفير",look:"الشكل",appname:"اسم التطبيق",subl:"الوصف تحت الاسم",color:"اللون",theme:"الوضع الليلي",font:"حجم الخط",lang:"اللغة",cats:"الأقسام",newcat:"قسم جديد",backup:"النسخة الاحتياطية",exp:"تصدير كل المكتبة",imp:"استرجاع من نسخة",bnote:"المحتوى محفوظ على المتصفح ده بس. اعمل نسخة احتياطية كل فترة.",bad:"الملف ده مش نسخة صحيحة",nostore:"المتصفح مانع التخزين: اللي هتضيفه هيضيع لما تقفل الصفحة.",tag:"مكتبتك الخاصة للدروس والخطب",foot:"تطبيق شخصي غير رسمي",used:"المساحة المستخدمة",dcats:["خواطر التفسير","محاضرات","خطب","صوتيات","فيديوهات"]},
@@ -85,7 +86,7 @@ function apply(){
  const r=document.documentElement;r.lang=S.lang;r.dir=S.lang==="ar"?"rtl":"ltr";r.dataset.theme=S.dark?"dark":"light";
  r.style.setProperty("--acc",S.color);r.style.setProperty("--fs",S.font+"px");
  $("name").textContent=document.title=S.name;$("sub").textContent=S.sub||t("tag");$("foot").textContent=t("foot");
- $("nav").replaceChildren(...["lib","fav","tas","set"].map(v=>btn(t(v),()=>{view=v;apply()},view===v?"on":"")),btn(t("add"),()=>form(),"main"));
+ $("nav").replaceChildren(...["lib","fav","tas","set"].map(v=>btn(t(v),()=>{view=v;apply()},view===v?"on":"")),btn(t("add"),()=>form(),"main"),h("button",{id:"syncbtn",type:"button",textContent:syncLabel(),onclick:()=>valid()?sync():signIn()}));
  render();
 }
 function render(){
@@ -120,9 +121,9 @@ function card(i){
   i.dur?h("div",{className:"bar"},h("i",{style:`width:${Math.min(100,i.pos/i.dur*100)}%`})):null,
   h("div",{className:"row"},
    i.url?h("a",{href:i.url,target:"_blank",rel:"noopener noreferrer"},btn(t("open"),null,"main")):btn(playable(i)?t("play"):t("open"),()=>openItem(i),"main"),
-   btn(i.fav?"★":"☆",async()=>{i.fav=!i.fav;await put(i);render()}),
+   btn(i.fav?"★":"☆",async()=>{i.fav=!i.fav;i.upd=Date.now();await put(i);render();changed()}),
    btn(t("edit"),()=>form(i)),
-   btn(t("del"),()=>confirmBox(t("sure"),async()=>{await tx("readwrite",s=>s.delete(i.id));items=items.filter(x=>x!==i);if(cur===i)stop();render()}))));
+   btn(t("del"),()=>confirmBox(t("sure"),async()=>{dels[i.id]=Date.now();saveDels();await dropLocal(i);render();changed()}))));
 }
 function modal(...kids){const d=$("dlg");d.replaceChildren(...kids.filter(Boolean));if(!d.open)d.showModal()}
 const shut=()=>$("dlg").close();
@@ -141,14 +142,14 @@ function form(it){
   const base={sheikh:sheikh.value.trim(),cat:cat.value,notes:notes.value.trim()};
   ok.disabled=true;
   try{
-   if(it){const n={...it,...base,title:title.value.trim()||it.title,url:it.blob?"":u,text:it.blob?"":tx_};await put(n);Object.assign(it,n)}
+   if(it){const n={...it,...base,upd:Date.now(),title:title.value.trim()||it.title,url:it.blob?"":u,text:it.blob?"":tx_};await put(n);Object.assign(it,n)}
    else for(const x of (files.length?files:[null])){
     const nm=x?x.name.replace(/\.[^.]+$/,""):"",tl=title.value.trim();
-    const n={...base,id:Date.now()+"-"+Math.random().toString(36).slice(2),added:Date.now(),fav:false,pos:0,dur:0,
+    const n={...base,id:Date.now()+"-"+Math.random().toString(36).slice(2),added:Date.now(),upd:Date.now(),fav:false,pos:0,dur:0,
      title:tl?(files.length>1?tl+" - "+nm:tl):nm,blob:x,mime:x?x.type:"",url:x?"":u,text:x?"":tx_};
     await put(n);items.push(n);
    }
-   shut();render();toast(t("saved"));
+   shut();render();toast(t("saved"));changed();
   }catch(e){ok.disabled=false;render();toast(t("fail"))}
  },"main");
  modal(!it&&h("div",{},f("files",file)),!it?.blob&&h("div",{},f("link",link),f("text",text)),
@@ -190,7 +191,7 @@ function tasbih(m){
  m.append(h("div",{className:"box",style:"text-align:center"},h("h2",{textContent:t("tas")}),c,btn(t("reset"),()=>{S.count=0;c.textContent=0;save()})));
 }
 function settings(m){
- const set=(k,v)=>{S[k]=v;save();apply()};
+ const set=(k,v)=>{S[k]=v;const shared=["name","sub","color","cats"].includes(k);if(shared)S.upd=Date.now();save();apply();if(shared)changed()};
  const lab=(k,el)=>[h("label",{textContent:t(k)}),el];
  const nc=h("input",{placeholder:t("newcat")});
  const used=h("small");
@@ -231,12 +232,85 @@ async function restore(f){
   for(const {size,...r} of data.items){
    r.blob=null;if(size!=null){if(off+size>f.size)throw 0;r.blob=f.slice(off,off+size,r.mime);off+=size}
    if(r.url&&!/^https?:\/\//i.test(r.url))r.url="";
-   await put(r);const k=items.findIndex(x=>x.id===r.id);k<0?items.push(r):items[k]=r;
+   r.upd=Date.now();delete r.drive;delete dels[r.id];saveDels();await put(r);const k=items.findIndex(x=>x.id===r.id);k<0?items.push(r):items[k]=r;
   }
-  Object.assign(S,data.settings);save();apply();toast(t("saved"));
+  Object.assign(S,data.settings,{upd:Date.now()});save();apply();toast(t("saved"));changed();
  }catch(e){render();toast(t("bad"))}
 }
-(async()=>{db=await openDB();if(db){items=await tx("readonly",s=>s.getAll());navigator.storage?.persist?.().catch(()=>{})}apply();if(!db)toast(t("nostore"))})();
+const CID="292920687622-530tvgmi3r3m0gjqq8164r4molrde1is.apps.googleusercontent.com",API="https://www.googleapis.com/",INDEX="shrw-index.json";
+let tok=null,busy=false,again=false,timer=null,status="";
+try{tok=JSON.parse(localStorage.getItem("shrw_tok"))}catch(e){}
+let dels={};try{dels=JSON.parse(localStorage.getItem("shrw_del")||"{}")}catch(e){}
+const saveDels=()=>localStorage.setItem("shrw_del",JSON.stringify(dels));
+const valid=()=>tok&&tok.exp>Date.now()+60000;
+function setStatus(s){status=s;const b=$("syncbtn");if(b)b.textContent=syncLabel()}
+const syncLabel=()=>status||(valid()?"☁ مزامنة":"☁ دخول بجوجل");
+function changed(){if(!valid())return setStatus("☁ دوس للمزامنة");clearTimeout(timer);timer=setTimeout(sync,2000)}
+function signIn(){
+ if(!window.google?.accounts?.oauth2)return toast("خدمة جوجل لسه بتحمل أو مفيش نت");
+ google.accounts.oauth2.initTokenClient({client_id:CID,scope:"https://www.googleapis.com/auth/drive.file",
+  callback:r=>{if(!r.access_token)return toast("الدخول ما تمش");
+   if(!google.accounts.oauth2.hasGrantedAllScopes(r,"https://www.googleapis.com/auth/drive.file"))return toast("لازم تعلم على صلاحية Google Drive");
+   tok={t:r.access_token,exp:Date.now()+r.expires_in*1000};localStorage.setItem("shrw_tok",JSON.stringify(tok));sync()},
+  error_callback:()=>toast("نافذة الدخول اتقفلت")}).requestAccessToken();
+}
+async function api(path,opt={}){
+ const r=await fetch(path.startsWith("http")?path:API+path,{...opt,headers:{Authorization:"Bearer "+tok.t,...opt.headers}});
+ if(r.status===401){tok=null;localStorage.removeItem("shrw_tok")}
+ if(!r.ok&&!(opt.ok404&&r.status===404)){let m="";try{m=(await r.json()).error.message}catch(e){}throw new Error(r.status+" "+m)}
+ return r;
+}
+async function upload(blob,name,fileId){
+ const s=await api("upload/drive/v3/files"+(fileId?"/"+fileId:"")+"?uploadType=resumable",{method:fileId?"PATCH":"POST",
+  headers:{"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify(fileId?{}:{name})});
+ const r=await api(s.headers.get("Location"),{method:"PUT",headers:{"Content-Type":blob.type||"application/octet-stream"},body:blob});
+ return (await r.json()).id;
+}
+const meta=({blob,pos,...m})=>({...m,upd:m.upd||m.added});
+const ver=x=>x.upd||x.added;
+const dropLocal=async i=>{await tx("readwrite",s=>s.delete(i.id));items=items.filter(x=>x!==i);if(cur===i)stop()};
+async function sync(){
+ if(!db||!valid())return;
+ if(busy){again=true;return}
+ busy=true;let dirty=false,failed=false;
+ try{
+  setStatus("⏳ مزامنة...");
+  const q=encodeURIComponent(`name='${INDEX}' and trashed=false`);
+  const found=(await(await api(`drive/v3/files?q=${q}&orderBy=createdTime&fields=files(id)`)).json()).files[0];
+  const ix=found?await(await api(`drive/v3/files/${found.id}?alt=media`)).json():{items:{},del:{},settings:null};
+  const before=JSON.stringify(ix);
+  for(const[id,t]of Object.entries(dels))ix.del[id]=Math.max(t,ix.del[id]||0);
+  for(const[id,t]of Object.entries(ix.del)){
+   const r=ix.items[id],l=items.find(x=>x.id===id);
+   if(l&&ver(l)<=t){await dropLocal(l);dirty=true}
+   if(r&&ver(r)<=t){if(r.drive)await api("drive/v3/files/"+r.drive,{method:"PATCH",headers:{"Content-Type":"application/json"},body:'{"trashed":true}',ok404:true});delete ix.items[id]}
+  }
+  if((S.upd||0)>(ix.settings?.upd||0))ix.settings={name:S.name,sub:S.sub,color:S.color,cats:S.cats,upd:S.upd};
+  else if((ix.settings?.upd||0)>(S.upd||0)){Object.assign(S,ix.settings);save();dirty=true}
+  let n=0;
+  for(const l of [...items]){
+   const r=ix.items[l.id];n++;
+   if(r&&ver(r)>ver(l)){const n2={...l,...r,blob:l.blob,pos:l.pos};await put(n2);Object.assign(l,n2);dirty=true;continue}
+   const drive=l.drive||r?.drive;
+   if(l.blob&&!drive){setStatus(`⬆ رفع ${n}/${items.length}`);l.drive=await upload(l.blob,"shrw-"+l.id+"-"+l.title);await put(l)}
+   else if(drive&&!l.drive){l.drive=drive;await put(l)}
+   if(!dels[l.id]&&(!r||ver(l)>ver(r)||(l.drive&&!r.drive)))ix.items[l.id]=meta(l);
+  }
+  const missing=Object.values(ix.items).filter(r=>!items.some(x=>x.id===r.id)&&!dels[r.id]);
+  let k=0;
+  for(const r of missing){
+   k++;let blob=null;
+   if(r.drive){setStatus(`⬇ تنزيل ${k}/${missing.length}`);const res=await api(`drive/v3/files/${r.drive}?alt=media`,{ok404:true});if(!res.ok)continue;blob=new Blob([await res.blob()],{type:r.mime})}
+   const it={...r,blob,pos:0};await put(it);items.push(it);dirty=true;
+  }
+  if(!found||JSON.stringify(ix)!==before)await upload(new Blob([JSON.stringify(ix)],{type:"application/json"}),INDEX,found?.id);
+ }catch(e){failed=true;toast("المزامنة وقفت: "+e.message)}
+ busy=false;setStatus(failed?"⚠ دوس تاني":"✅ متزامن");
+ if(dirty&&!$("dlg").open)apply();
+ if(again&&!failed){again=false;sync()}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+(async()=>{db=await openDB();if(db){items=await tx("readonly",s=>s.getAll());navigator.storage?.persist?.().catch(()=>{})}apply();if(!db)toast(t("nostore"));sync()})();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 </body>
